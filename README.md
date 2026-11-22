@@ -66,3 +66,27 @@ firejail --noprofile <application>
 
 * ***<u>Save Before Opening</u>:*** Always click **Save File** to `~/Downloads` first, then open the file from a standalone terminal or menu-launched editor rather than spawning editors as child processes of a sandboxed browser.
 * ***<u>Respect Sandbox Boundaries</u>:*** Keep Firejail enabled for browsers and untrusted document viewers—use `--noprofile` only temporarily when intentionally bridging files to your host directories.
+
+---
+
+<div align="center">
+
+## ***<u>5. Permanent Fix: Whitelisting Folders via `firefox.local`</u>***
+
+</div>
+
+Instead of running `--noprofile`, create a user-level override in `~/.config/firejail/firefox.local` so Firefox and its child processes can read and write directly to specific host folders while keeping `~/.ssh`, `~/.gnupg`, and system directories isolated:
+
+```bash
+mkdir -p ~/.config/firejail
+
+cat << 'EOF' > ~/.config/firejail/firefox.local
+# Allow Firefox and child processes (like AbiWord/editors) to access real ~/Documents
+whitelist \${HOME}/Documents
+noblacklist \${HOME}/Documents
+EOF
+```
+
+* ***<u>Restart Required</u>:*** Completely close all running Firefox instances and relaunch so Firejail loads the updated mount namespace.
+* ***<u>Verify Profile Load</u>:*** Run `firejail --debug --profile=/etc/firejail/firefox.profile true 2>&1 | grep -i "firefox.local"` in a terminal to confirm your override is active.
+* ***<u>Principle of Least Privilege</u>:*** Never whitelist the entire `${HOME}` directory—expose only dedicated working folders like `${HOME}/Documents` or `${HOME}/Downloads`.
